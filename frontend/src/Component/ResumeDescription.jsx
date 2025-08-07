@@ -27,7 +27,7 @@ const ResumeDescription = () => {
         setResumeData(null);
 
         try {
-            const res = await fetch(`https://dev.imagepro.tech/api/resume/generate`, {
+            const res = await fetch(`http://localhost:8000/api/resume/generate`, {
                 method: "POST",
                 body: formData,
             });
@@ -35,7 +35,7 @@ const ResumeDescription = () => {
             const data = await res.json();
             if (res.ok) {
                 setMessage(data.message || "✅ Resume uploaded successfully!");
-                setResumeData(data); // Save entire response
+                setResumeData(data);
             } else {
                 setMessage("❌ Upload failed.");
             }

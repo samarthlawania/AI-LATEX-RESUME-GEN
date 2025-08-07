@@ -12,8 +12,11 @@ export const onTicketCreate = inngest.createFunction(
     { id: 'on-resume-generate', retries: 2 },
     { event: 'resume/generate' },
     async ({ event, step }) => {
-        try {
             const { resumeId } = event.data
+            if (!resumeId) {
+                throw new NonRetriableError("Resume ID is required");
+            }
+        try {
 
             // Fetch the resume details from the database
             const resume = await step.run("fetch-resume", async () => {
@@ -35,6 +38,8 @@ export const onTicketCreate = inngest.createFunction(
             });
 
             const aiResponse = await analyzeResume(resume, extractedData);
+                            console.log("aiResponse", aiResponse);
+
             // const aiResponse = await step.run("ai-processing", async () => {
             //     if (!aiResponse) {
             //         throw new NonRetriableError("Failed to analyze resume with AI");
@@ -52,6 +57,7 @@ export const onTicketCreate = inngest.createFunction(
 
             await step.run("upload-resume-to-cloudinary", async () => {
                 const pdfUrl = await uploadOnCloudinary(pdfPath);
+                console.log("pdfUrl"+pdfUrl.url)
                 await Resume.findByIdAndUpdate(resumeId, {
                     status: 'GENERATED',
                     generatedPdfLink: pdfUrl.url
@@ -61,7 +67,7 @@ export const onTicketCreate = inngest.createFunction(
 
             return { success: true, resumeId };
         } catch (error) {
-            console.error('Error in onResumeGenerate function:', error.message);
+            console.error('Error in onResumeGenerate function:', error);
             // Update resume status to failed
             await Resume.findByIdAndUpdate(resumeId, { status: 'FAILED' });
             return { success: false, error: error.message };
